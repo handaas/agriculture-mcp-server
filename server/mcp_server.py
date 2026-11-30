@@ -263,17 +263,22 @@ def agriculture_product_search(productName: str | None = None, pageIndex: int = 
     title="农产品批发市场明细",
     description=(
         "查询指定农产品覆盖的批发市场、市场类型、所属地区、历史最高价、最低价、均价和市场规模。"
-        "productId 建议使用 agriculture_product_search 返回的 productId；不传时分页浏览全部记录。"
+        "productId 必填，必须来自 agriculture_product_search 返回的 productId。"
         "pageIndex 从 1 开始，pageSize 最大 10；价格单位为元/公斤，面积单位为平方米。"
     ),
     annotations=READ_ONLY_TOOL,
 )
 def agriculture_wholesale_market_list(
-    productId: str | None = None,
+    productId: str,
     pageIndex: int = 1,
     pageSize: int = 10,
 ) -> dict[str, Any]:
     """分页查询农产品批发市场及其历史价格和市场规模。"""
+    if not isinstance(productId, str) or not productId.strip():
+        return {
+            "error": "productId 不能为空，请先通过 agriculture_product_search 获取 productId",
+            "parameter": "productId",
+        }
     if error := _pagination_error(pageIndex, pageSize):
         return error
     return _with_wholesale_market_aliases(
@@ -281,7 +286,7 @@ def agriculture_wholesale_market_list(
             call_api(
                 PRODUCT_IDS["wholesale_markets"],
                 {
-                    "productId": productId,
+                    "productId": productId.strip(),
                     "pageIndex": pageIndex,
                     "pageSize": pageSize,
                 },
@@ -294,13 +299,13 @@ def agriculture_wholesale_market_list(
     title="农产品每日价格明细",
     description=(
         "按农产品、产地和日期区间查询各批发市场每日最高价、最低价和大宗均价，"
-        "适用于价格趋势、产地价差和市场行情分析。productId 建议来自 agriculture_product_search，"
+        "适用于价格趋势、产地价差和市场行情分析。productId 必填，必须来自 agriculture_product_search，"
         "origin 使用省份全称，日期格式为 YYYY-MM-DD；pageSize 最大 10，价格单位为元/公斤。"
     ),
     annotations=READ_ONLY_TOOL,
 )
 def agriculture_daily_price_list(
-    productId: str | None = None,
+    productId: str,
     origin: str | None = None,
     startDate: str | None = None,
     endDate: str | None = None,
@@ -308,6 +313,11 @@ def agriculture_daily_price_list(
     pageSize: int = 10,
 ) -> dict[str, Any]:
     """分页查询农产品在各产地和批发市场的每日价格。"""
+    if not isinstance(productId, str) or not productId.strip():
+        return {
+            "error": "productId 不能为空，请先通过 agriculture_product_search 获取 productId",
+            "parameter": "productId",
+        }
     if error := _pagination_error(pageIndex, pageSize):
         return error
     if error := _date_range_error(startDate, endDate, "startDate", "endDate"):
@@ -316,7 +326,7 @@ def agriculture_daily_price_list(
         call_api(
             PRODUCT_IDS["daily_prices"],
             {
-                "productId": productId,
+                "productId": productId.strip(),
                 "origin": origin,
                 "startDate": startDate,
                 "endDate": endDate,

@@ -120,7 +120,7 @@ python server/mcp_server.py streamable-http
 4. 使用 `agriculture_price_index` 获取指定日期的农业价格指数，判断整体市场变化。
 5. 使用 `agriculture_market_report` 获取日度、周度或月度报告，为价格波动和预警结论补充市场解释。
 
-用户未指定具体农产品时，批发市场和每日价格 Tool 也支持不传 `productId` 分页浏览；需要围绕单一农产品分析时，应优先完成第1步。
+批发市场和每日价格 Tool 均要求必填 `productId`，调用前应先执行第1步从 `agriculture_product_search` 获取对应农产品的 `productId`。
 
 
 ## 可用工具
@@ -162,10 +162,10 @@ python server/mcp_server.py streamable-http
 
 **Product ID**: `6a8447989fbf4ea45da8d758`
 
-通过农产品ID查询其覆盖的批发市场、历史价格和市场规模，也可不传农产品ID分页浏览全部记录。
+通过农产品ID查询其覆盖的批发市场、历史价格和市场规模。
 
 **参数**:
-- `productId` (可选): 农产品ID，建议使用 `agriculture_product_search` 返回的 `productId`
+- `productId` (必需): 农产品ID，必须使用 `agriculture_product_search` 返回的 `productId`
 - `pageIndex` (可选): 页码，从1开始，默认1
 - `pageSize` (可选): 每页条数，默认10，最大10
 
@@ -191,7 +191,7 @@ python server/mcp_server.py streamable-http
 按农产品、产地和日期范围查询各批发市场每日价格，支持价格趋势、产地价差和市场行情分析。
 
 **参数**:
-- `productId` (可选): 农产品ID，建议使用 `agriculture_product_search` 返回的 `productId`
+- `productId` (必需): 农产品ID，必须使用 `agriculture_product_search` 返回的 `productId`
 - `origin` (可选): 产地，使用省份全称，例如广东省
 - `startDate` (可选): 起始日期，格式YYYY-MM-DD
 - `endDate` (可选): 截止日期，格式YYYY-MM-DD
@@ -250,7 +250,7 @@ python server/mcp_server.py streamable-http
 
 ## 使用注意事项
 
-1. **农产品ID**: 批发市场和每日价格查询建议先调用 `agriculture_product_search` 获取 `productId`。
+1. **农产品ID**: 批发市场和每日价格查询均要求必填 `productId`，请先调用 `agriculture_product_search` 获取。
 2. **分页限制**: 所有分页查询一页最多10条。
 3. **价格单位**: 批发市场和每日价格明细统一为元/公斤；价格行情需结合返回的 `unit` 解读。
 4. **产地格式**: 每日价格明细的 `origin` 使用省份全称，例如广东省。

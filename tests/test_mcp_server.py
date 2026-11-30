@@ -6,6 +6,8 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
+from mcp.server.fastmcp.exceptions import ToolError
+
 SERVER_PATH = Path(__file__).parents[1] / "server" / "mcp_server.py"
 SPEC = importlib.util.spec_from_file_location("agriculture_mcp_server", SERVER_PATH)
 assert SPEC and SPEC.loader
@@ -153,13 +155,27 @@ class RoutingTests(TestCase):
         call.assert_not_called()
 
     def test_new_detail_filters_are_validated_before_api_call(self) -> None:
+        tools = {tool.name: tool for tool in asyncio.run(server.mcp.list_tools())}
+        for tool_name in ("agriculture_wholesale_market_list", "agriculture_daily_price_list"):
+            self.assertEqual(tools[tool_name].inputSchema.get("required"), ["productId"])
+            with self.subTest(tool=tool_name, case="missing_mcp"), patch.object(server, "call_api") as call:
+                with self.assertRaises(ToolError):
+                    asyncio.run(server.mcp.call_tool(tool_name, {}))
+                call.assert_not_called()
+            for blank in ("", "  "):
+                with self.subTest(tool=tool_name, blank=blank), patch.object(server, "call_api") as call:
+                    result = getattr(server, tool_name)(blank)
+                self.assertEqual(result["parameter"], "productId")
+                call.assert_not_called()
+
         with patch.object(server, "call_api") as call:
-            result = server.agriculture_wholesale_market_list(pageSize=11)
+            result = server.agriculture_wholesale_market_list("product-1", pageSize=11)
         self.assertEqual(result["parameter"], "pageSize")
         call.assert_not_called()
 
         with patch.object(server, "call_api") as call:
             result = server.agriculture_daily_price_list(
+                "product-1",
                 startDate="2026-08-25",
                 endDate="2026-08-01",
             )
